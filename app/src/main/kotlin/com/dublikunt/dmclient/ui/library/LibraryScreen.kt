@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
@@ -61,6 +64,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,8 +121,14 @@ fun LibraryScreen(
     var overflow by remember { mutableStateOf(false) }
     var clearHistory by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val queryState = rememberTextFieldState(query)
     LaunchedEffect(viewModel) { viewModel.events.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(searching) { if (searching) focus.requestFocus() }
+    LaunchedEffect(queryState, viewModel) {
+        snapshotFlow { queryState.text.toString() }.collect(viewModel::search)
+    }
+    LaunchedEffect(searching) {
+        if (searching) focus.requestFocus() else queryState.clearText()
+    }
     BackHandler(searching) { viewModel.setSearching(false) }
 
     Scaffold(
@@ -136,9 +146,8 @@ fun LibraryScreen(
                 title = {
                     if (searching)
                         BasicTextField(
-                            value = query,
-                            onValueChange = viewModel::search,
-                            singleLine = true,
+                            state = queryState,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             textStyle =
                                 MaterialTheme.typography.bodyLarge.copy(
                                     color = MaterialTheme.colorScheme.onSurface
@@ -148,14 +157,14 @@ fun LibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focus),
-                            decorationBox = { field ->
+                            decorator = { innerTextField ->
                                 Box {
-                                    if (query.isEmpty())
+                                    if (queryState.text.isEmpty())
                                         Text(
                                             "Search library",
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                    field()
+                                    innerTextField()
                                 }
                             },
                         )
@@ -164,7 +173,7 @@ fun LibraryScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            if (searching) viewModel.search("") else viewModel.setSearching(true)
+                            if (searching) queryState.clearText() else viewModel.setSearching(true)
                         }
                     ) {
                         Icon(

@@ -1,11 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-buildscript {
-    repositories {
-        google()
-    }
-}
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
@@ -24,7 +18,11 @@ kotlin {
 
 android {
     namespace = "com.dublikunt.dmclient"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
@@ -33,7 +31,6 @@ android {
         targetSdk = 37
         versionCode = 13
         versionName = "2.0.0"
-        multiDexEnabled = true
     }
 
     buildTypes {
@@ -83,9 +80,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)
-    implementation(libs.androidx.lifecycle.livedata.ktx)
-    implementation(libs.androidx.runtime.livedata)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.biometric.compose)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -103,8 +99,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
     implementation(libs.androidx.work)
-
-    implementation(libs.accompanist.permissions)
 
     implementation(libs.jsoup)
     implementation(libs.okhttp)

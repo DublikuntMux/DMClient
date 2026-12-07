@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
@@ -13,18 +17,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+
+private val PinInputTransformation =
+    InputTransformation.maxLengthReject(15).then {
+        if (asCharSequence().any { ch -> ch !in '0'..'9' }) revertAllChanges()
+    }
 
 @Composable
 internal fun PinEntryDialog(
@@ -32,9 +37,9 @@ internal fun PinEntryDialog(
     onSave: (String, String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var current by remember(state.action) { mutableStateOf("") }
-    var pin by remember(state.action) { mutableStateOf("") }
-    var confirmation by remember(state.action) { mutableStateOf("") }
+    val current = remember(state.action) { TextFieldState() }
+    val pin = remember(state.action) { TextFieldState() }
+    val confirmation = remember(state.action) { TextFieldState() }
     val title =
         when (state.action) {
             PinAction.Set -> "Set PIN"
@@ -51,11 +56,10 @@ internal fun PinEntryDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (state.action != PinAction.Set)
-                    PinField("Current PIN", current, { current = it }, state)
+                if (state.action != PinAction.Set) PinField("Current PIN", current, state)
                 if (state.action != PinAction.Remove) {
-                    PinField("New PIN", pin, { pin = it }, state)
-                    PinField("Confirm PIN", confirmation, { confirmation = it }, state)
+                    PinField("New PIN", pin, state)
+                    PinField("Confirm PIN", confirmation, state)
                     Text(
                         "Use 4–15 digits.",
                         style = MaterialTheme.typography.bodySmall,
@@ -72,7 +76,16 @@ internal fun PinEntryDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(current, pin, confirmation) }, enabled = !state.busy) {
+            Button(
+                onClick = {
+                    onSave(
+                        current.text.toString(),
+                        pin.text.toString(),
+                        confirmation.text.toString(),
+                    )
+                },
+                enabled = !state.busy,
+            ) {
                 Text(if (state.busy) "Saving…" else title)
             }
         },
@@ -85,19 +98,16 @@ internal fun PinEntryDialog(
 @Composable
 private fun PinField(
     label: String,
-    value: String,
-    onChange: (String) -> Unit,
+    textFieldState: TextFieldState,
     state: PinDialogState,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { if (it.length <= 15 && it.all { ch -> ch in '0'..'9' }) onChange(it) },
+    OutlinedSecureTextField(
+        state = textFieldState,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },
-        singleLine = true,
         enabled = !state.busy,
         isError = state.error != null,
-        visualTransformation = PasswordVisualTransformation(),
+        inputTransformation = PinInputTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
 }

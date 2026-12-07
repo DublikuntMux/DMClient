@@ -1,9 +1,7 @@
 package com.dublikunt.dmclient.ui.reader
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +67,7 @@ fun ReaderScreen(onBack: () -> Unit) {
     var overlay by rememberSaveable { mutableStateOf(true) }
     var seek by remember { mutableStateOf<((Int) -> Unit)?>(null) }
     val snackbar = remember { SnackbarHostState() }
-    val window = LocalContext.current.findActivity()?.window
+    val window = LocalActivity.current?.window
     val barsVisible = overlay || state.detail == null
 
     DisposableEffect(window) {
@@ -231,13 +228,4 @@ private fun ReaderMode.label(): String = when (this) {
     ReaderMode.PagedLtr -> "Left to right"
     ReaderMode.PagedRtl -> "Right to left"
     ReaderMode.Vertical -> "Vertical"
-}
-
-private fun Context.findActivity(): Activity? {
-    var context = this
-    while (context is ContextWrapper) {
-        if (context is Activity) return context
-        context = context.baseContext
-    }
-    return context as? Activity
 }

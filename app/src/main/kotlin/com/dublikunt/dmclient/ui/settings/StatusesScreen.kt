@@ -1,12 +1,10 @@
 package com.dublikunt.dmclient.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -21,11 +19,12 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -103,63 +102,49 @@ fun StatusesScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     itemsIndexed(current, key = { _, status -> status.id }) { index, status ->
-                        val shape =
-                            when {
-                                current.size == 1 -> MaterialTheme.shapes.extraLarge
-                                index == 0 ->
-                                    MaterialTheme.shapes.extraLarge.copy(
-                                        bottomStart = MaterialTheme.shapes.extraSmall.bottomStart,
-                                        bottomEnd = MaterialTheme.shapes.extraSmall.bottomEnd,
-                                    )
-
-                                index == current.lastIndex ->
-                                    MaterialTheme.shapes.extraLarge.copy(
-                                        topStart = MaterialTheme.shapes.extraSmall.topStart,
-                                        topEnd = MaterialTheme.shapes.extraSmall.topEnd,
-                                    )
-
-                                else -> MaterialTheme.shapes.extraSmall
-                            }
-                        Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) {
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { editing = status }
-                                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                StatusDot(Color(status.color), size = 16.dp)
-                                Text(
-                                    status.name,
-                                    Modifier.weight(1f),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                IconButton(
-                                    onClick = { viewModel.move(status.id, -1) },
-                                    enabled = index > 0,
-                                ) {
-                                    Icon(Icons.Rounded.KeyboardArrowUp, "Move ${status.name} up")
+                        SegmentedListItem(
+                            onClick = { editing = status },
+                            shapes = ListItemDefaults.segmentedShapes(index = index, count = current.size),
+                            colors = ListItemDefaults.segmentedColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ),
+                            leadingContent = { StatusDot(Color(status.color), size = 16.dp) },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { viewModel.move(status.id, -1) },
+                                        enabled = index > 0,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.KeyboardArrowUp,
+                                            "Move ${status.name} up",
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.move(status.id, 1) },
+                                        enabled = index < current.lastIndex,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.KeyboardArrowDown,
+                                            "Move ${status.name} down",
+                                        )
+                                    }
+                                    IconButton(onClick = { deleting = status }) {
+                                        Icon(
+                                            Icons.Rounded.Delete,
+                                            "Delete ${status.name}",
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
                                 }
-                                IconButton(
-                                    onClick = { viewModel.move(status.id, 1) },
-                                    enabled = index < current.lastIndex,
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.KeyboardArrowDown,
-                                        "Move ${status.name} down",
-                                    )
-                                }
-                                IconButton(onClick = { deleting = status }) {
-                                    Icon(
-                                        Icons.Rounded.Delete,
-                                        "Delete ${status.name}",
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
+                            },
+                        ) {
+                            Text(
+                                status.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

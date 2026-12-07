@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,7 +61,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,13 +101,14 @@ internal fun GalleryContent(
         TagType.Artist to "Artists", TagType.Group to "Groups", TagType.Language to "Languages",
         TagType.Category to "Categories"
     )
+    val layoutDirection = LocalLayoutDirection.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp),
         state = grid,
         modifier = modifier,
         contentPadding = PaddingValues(
-            start = GalleryGridDefaults.ContentPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-            end = GalleryGridDefaults.ContentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+            start = GalleryGridDefaults.ContentPadding.calculateStartPadding(layoutDirection),
+            end = GalleryGridDefaults.ContentPadding.calculateEndPadding(layoutDirection),
             bottom = contentPadding.calculateBottomPadding()
         ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -209,9 +214,21 @@ private fun GalleryHeader(detail: GalleryDetail, cover: Any, topPadding: Dp) {
                 .height(260.dp)
         ) {
             GalleryImage(
-                model = cover, contentDescription = null, modifier = Modifier
+                model = cover,
+                contentDescription = null,
+                modifier = Modifier
                     .matchParentSize()
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(24.dp) else Modifier)
+                    .then(
+                        when {
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                                Modifier.blur(BlurRadiusSpec.verticalGradient(8.dp, 28.dp))
+
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                                Modifier.blur(24.dp)
+
+                            else -> Modifier
+                        }
+                    )
             )
             Box(
                 Modifier

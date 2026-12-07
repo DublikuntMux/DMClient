@@ -5,8 +5,12 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.biometric.AuthenticationRequest
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.AuthenticationResultCallback
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -57,7 +61,6 @@ import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -92,9 +95,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.graphics.shapes.Morph
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -133,7 +134,7 @@ fun LockScreen(state: LockState.Locked) {
     val input by viewModel.input.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = LocalActivity.current as? FragmentActivity
+    val activity = LocalActivity.current
     val authenticators =
         BiometricManager.Authenticators.BIOMETRIC_STRONG or
                 BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -145,53 +146,50 @@ fun LockScreen(state: LockState.Locked) {
     var biometricMessage by remember { mutableStateOf<String?>(null) }
     var remainingSeconds by remember { mutableLongStateOf(0) }
     val shake = remember { Animatable(0f) }
-    val prompt =
-        remember(activity, viewModel) {
-            activity?.let {
-                BiometricPrompt(
-                    it,
-                    ContextCompat.getMainExecutor(context),
-                    object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(
-                            result: BiometricPrompt.AuthenticationResult
-                        ) {
-                            viewModel.biometricSucceeded()
-                        }
+    val authLauncher =
+        rememberAuthenticationLauncher(
+            resultCallback =
+                object : AuthenticationResultCallback {
+                    override fun onAuthResult(result: AuthenticationResult) {
+                        when (result) {
+                            is AuthenticationResult.Success -> viewModel.biometricSucceeded()
+                            is AuthenticationResult.Error -> {
+                                if (
+                                    result.errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                                    result.errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                                    result.errorCode != BiometricPrompt.ERROR_CANCELED
+                                ) {
+                                    biometricMessage = result.errString.toString()
+                                }
+                            }
 
-                        override fun onAuthenticationError(
-                            errorCode: Int,
-                            errString: CharSequence,
-                        ) {
-                            if (
-                                errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                                errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                                errorCode != BiometricPrompt.ERROR_CANCELED
-                            )
-                                biometricMessage = errString.toString()
+                            is AuthenticationResult.CustomFallbackSelected -> Unit
                         }
+                    }
 
-                        override fun onAuthenticationFailed() {
-                            biometricMessage =
-                                "Biometric not recognized. Try again or enter your PIN."
-                        }
-                    },
-                )
-            }
-        }
+                    override fun onAuthAttemptFailed() {
+                        biometricMessage =
+                            "Biometric not recognized. Try again or enter your PIN."
+                    }
+                }
+        )
 
     fun authenticate() {
         biometricMessage = null
-        prompt?.authenticate(
-            BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock DMClient")
-                .setSubtitle("Use biometrics or enter your PIN")
-                .setAllowedAuthenticators(authenticators)
-                .setNegativeButtonText("Use PIN")
-                .build()
+        authLauncher.launch(
+            AuthenticationRequest.biometricRequest(
+                title = "Unlock DMClient",
+                AuthenticationRequest.Biometric.Fallback.CustomOption(
+                    "Use PIN",
+                    AuthenticationRequest.Biometric.Fallback.ICON_TYPE_PASSWORD,
+                ),
+            ) {
+                setSubtitle("Use biometrics or enter your PIN")
+                setMinStrength(AuthenticationRequest.Biometric.Strength.Class2)
+            }
         )
     }
     BackHandler { activity?.moveTaskToBack(true) }
-    DisposableEffect(prompt) { onDispose { prompt?.cancelAuthentication() } }
     LaunchedEffect(Unit) {
         viewModel.clear()
         if (biometricsAvailable && state.cooldownUntil == null) authenticate()
@@ -269,7 +267,7 @@ fun LockScreen(state: LockState.Locked) {
                 val biometricButton =
                     @Composable {
                         BiometricButton(
-                            biometricsAvailable && prompt != null,
+                            biometricsAvailable,
                             enabled,
                             ::authenticate,
                         )

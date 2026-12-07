@@ -57,8 +57,7 @@ object CrashReporter {
         try {
             val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
             versionName = packageInfo.versionName ?: "unknown"
-            @Suppress("DEPRECATION")
-            versionCode = packageInfo.versionCode.toLong()
+            versionCode = packageInfo.longVersionCode
         } catch (_: Exception) {
         }
         return CrashEnvironment(
