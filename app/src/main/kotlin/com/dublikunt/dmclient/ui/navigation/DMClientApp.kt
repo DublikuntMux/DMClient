@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -148,11 +147,3 @@ private fun AppNavigationRail(navController: NavHostController, destination: Nav
 
 private fun NavDestination?.isOn(item: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(item.routeClass) } == true
-
-private fun NavHostController.navigateTopLevel(item: TopLevelDestination) {
-    navigate(item.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}

@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.dublikunt.dmclient.network.Tag
 import com.dublikunt.dmclient.ui.browse.BrowseScreen
 import com.dublikunt.dmclient.ui.downloads.DownloadsScreen
 import com.dublikunt.dmclient.ui.gallery.GalleryScreen
@@ -42,11 +43,33 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             GalleryScreen(
                 onBack = navController::navigateUp,
                 onRead = { id, page -> navController.navigate(ReaderRoute(id, page)) },
-                onSearchTag = { tag ->
-                    navController.navigate(SearchRoute(tagType = tag.type, tagName = tag.name))
-                }
+                onSearchTag = navController::searchForTag
             )
         }
         composable<ReaderRoute> { ReaderScreen(onBack = navController::navigateUp) }
+    }
+}
+
+internal fun NavHostController.navigateTopLevel(item: TopLevelDestination) {
+    if (item == TopLevelDestination.Browse) {
+        // Restoring the start destination can reopen a saved tab above it.
+        popBackStack<BrowseRoute>(inclusive = false, saveState = true)
+        return
+    }
+
+    navigate(item.route) {
+        popUpTo<BrowseRoute> { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+internal fun NavHostController.searchForTag(tag: Tag) {
+    if (!popBackStack<GalleryRoute>(inclusive = true)) return
+
+    popBackStack<SearchRoute>(inclusive = true)
+    clearBackStack<SearchRoute>()
+    navigate(SearchRoute(tagType = tag.type, tagName = tag.name)) {
+        popUpTo<BrowseRoute> { saveState = true }
     }
 }
