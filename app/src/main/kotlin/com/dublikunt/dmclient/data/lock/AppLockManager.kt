@@ -28,6 +28,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface LockState {
     data object Loading : LockState
@@ -130,7 +132,7 @@ class AppLockManager @Inject constructor(
     /** Starts measuring time away from the foreground. */
     fun onAppBackground() = synchronized(monitor) {
         backgroundAt = SystemClock.elapsedRealtime()
-        if (initialized && credential.value != null && settings.settings.value.lockTimeout.milliseconds == 0L) {
+        if (initialized && credential.value != null && settings.settings.value.lockTimeout.duration == Duration.ZERO) {
             mutableState.value = LockState.Locked(attempts.failedAttempts, attempts.cooldownUntil)
         }
     }
@@ -138,8 +140,10 @@ class AppLockManager @Inject constructor(
     /** Locks when the configured background timeout expired; OnRestart retains this session. */
     fun onAppForeground() = synchronized(monitor) {
         val since = backgroundAt
-        val timeout = settings.settings.value.lockTimeout.milliseconds
-        if (initialized && credential.value != null && since != null && timeout != null && SystemClock.elapsedRealtime() - since >= timeout) {
+        val timeout = settings.settings.value.lockTimeout.duration
+        if (initialized && credential.value != null && since != null && timeout != null &&
+            (SystemClock.elapsedRealtime() - since).milliseconds >= timeout
+        ) {
             attempts.canAttempt()
             mutableState.value = LockState.Locked(attempts.failedAttempts, attempts.cooldownUntil)
         }
@@ -192,10 +196,10 @@ class AppLockManager @Inject constructor(
                 if (attempts.failedAttempts == 0) prefs.remove(pinFailedAttempts)
                 else prefs[pinFailedAttempts] = attempts.failedAttempts
                 val remaining = attempts.cooldownUntil?.let {
-                    (it - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+                    (it - SystemClock.elapsedRealtime()).milliseconds
                 }
-                if (remaining == null || remaining == 0L) prefs.remove(pinCooldownUntil)
-                else prefs[pinCooldownUntil] = System.currentTimeMillis() + remaining
+                if (remaining == null || remaining <= Duration.ZERO) prefs.remove(pinCooldownUntil)
+                else prefs[pinCooldownUntil] = System.currentTimeMillis() + remaining.inWholeMilliseconds
             }
         }
     }
@@ -203,7 +207,7 @@ class AppLockManager @Inject constructor(
     private fun scheduleCooldownReset() {
         val deadline = attempts.cooldownUntil ?: return
         scope.launch {
-            delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            delay((deadline - SystemClock.elapsedRealtime()).milliseconds)
             credentialLock.withLock {
                 synchronized(monitor) {
                     if (mutableState.value is LockState.Locked && attempts.canAttempt()) {

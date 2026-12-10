@@ -2,6 +2,8 @@ package com.dublikunt.dmclient.data.settings
 
 import com.dublikunt.dmclient.network.ContentLanguage
 import kotlinx.serialization.Serializable
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 @Serializable
 enum class ThemeMode { System, Light, Dark }
@@ -13,8 +15,8 @@ enum class GridDensity(val minCell: Int) { Compact(92), Comfortable(112), Large(
 enum class ReaderMode { PagedLtr, PagedRtl, Vertical }
 enum class SecureDns { Off, Cloudflare, Google }
 
-enum class LockTimeout(val milliseconds: Long?) {
-    Immediate(0), OneMinute(60_000), FiveMinutes(300_000), OnRestart(null)
+enum class LockTimeout(val duration: Duration?) {
+    Immediate(Duration.ZERO), OneMinute(1.minutes), FiveMinutes(5.minutes), OnRestart(null)
 }
 
 data class AppSettings(

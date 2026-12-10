@@ -14,11 +14,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class DownloadsViewModel
@@ -30,7 +32,7 @@ constructor(
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
     val downloads =
-        repository.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        repository.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
     val marks = library.marks
     val settings = settingsRepository.settings
     private val mutableBytes = MutableStateFlow<Long?>(null)

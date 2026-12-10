@@ -1,14 +1,19 @@
 package com.dublikunt.dmclient.searchexport
 
-internal object SearchExportPolicy {
-    private const val DEFAULT_RETRY_AFTER_SECONDS = 60L
-    private const val MAX_RETRY_AFTER_SECONDS = 300L
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-    fun retryAfterSeconds(header: String?): Long =
+internal object SearchExportPolicy {
+    private val defaultRetryAfter = 1.minutes
+    private val maxRetryAfter = 5.minutes
+
+    fun retryAfter(header: String?): Duration =
         header?.trim()?.toLongOrNull()
             ?.takeIf { it > 0 }
-            ?.coerceAtMost(MAX_RETRY_AFTER_SECONDS)
-            ?: DEFAULT_RETRY_AFTER_SECONDS
+            ?.seconds
+            ?.coerceAtMost(maxRetryAfter)
+            ?: defaultRetryAfter
 
     fun requireComplete(type: String, fetchedCount: Int, reportedTotal: Int) {
         require(fetchedCount.toLong() * 100 >= reportedTotal.toLong() * 95) {

@@ -5,6 +5,11 @@ import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private val PIN_COOLDOWN = 30.seconds
 
 internal data class PinCredential(val hash: String, val salt: String)
 
@@ -51,15 +56,15 @@ internal class PinAttempts(private val clock: () -> Long) {
 
     fun failed() {
         failedAttempts++
-        if (failedAttempts >= 5) cooldownUntil = clock() + 30_000
+        if (failedAttempts >= 5) cooldownUntil = clock() + PIN_COOLDOWN.inWholeMilliseconds
     }
 
     fun restore(failures: Int, deadline: Long?, wallClockNow: Long) {
         reset()
-        val remaining = deadline?.let { (it - wallClockNow).coerceIn(0, 30_000) }
-        if (remaining == 0L) return
+        val remaining = deadline?.let { (it - wallClockNow).milliseconds.coerceIn(Duration.ZERO, PIN_COOLDOWN) }
+        if (remaining == Duration.ZERO) return
         failedAttempts = failures.coerceAtLeast(0)
-        cooldownUntil = remaining?.let { clock() + it }
+        cooldownUntil = remaining?.let { clock() + it.inWholeMilliseconds }
     }
 
     fun reset() {

@@ -3,9 +3,10 @@ package com.dublikunt.dmclient.data.search
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.days
 
 class SearchDataFreshnessTest {
-    private val week = 7 * 24 * 60 * 60 * 1000L
+    private val week = 7.days.inWholeMilliseconds
     private val now = 1720000000000L
 
     @Test

@@ -10,16 +10,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class StatusesViewModel @Inject constructor(private val repository: LibraryRepository) :
     ViewModel() {
     val statuses =
-        repository.statuses.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        repository.statuses.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
 

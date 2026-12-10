@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun SettingsScreen(onOpenStorage: () -> Unit, onOpenStatuses: () -> Unit) {
@@ -119,7 +120,7 @@ fun SettingsScreen(onOpenStorage: () -> Unit, onOpenStatuses: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
-            delay(60_000)
+            delay(1.minutes)
         }
     }
     LaunchedEffect(viewModel) {

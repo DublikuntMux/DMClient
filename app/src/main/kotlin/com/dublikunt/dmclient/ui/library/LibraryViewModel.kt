@@ -17,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 data class LibraryEntriesState(
     val items: List<LibraryItem> = emptyList(),
@@ -52,7 +54,7 @@ constructor(
     val settings = settingsRepository.settings
     val marks = library.marks
     val statuses =
-        library.statuses.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        library.statuses.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
     private val reload = MutableStateFlow(0)
@@ -76,7 +78,7 @@ constructor(
                     }
             }
             .flowOn(Dispatchers.IO)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryEntriesState())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), LibraryEntriesState())
     val history = query.flatMapLatest(historyRepository::history).cachedIn(viewModelScope)
 
     init {

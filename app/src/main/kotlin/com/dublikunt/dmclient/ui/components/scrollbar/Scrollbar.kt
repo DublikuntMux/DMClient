@@ -157,7 +157,7 @@ fun Scrollbar(
                 detectTapGestures(
                     onPress = { offset ->
                         try {
-                            withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                            withTimeout(viewConfiguration.longPressTimeoutMillis.milliseconds) {
                                 tryAwaitRelease()
                             }
                         } catch (e: TimeoutCancellationException) {

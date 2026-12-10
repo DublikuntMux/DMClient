@@ -2,11 +2,13 @@ package com.dublikunt.dmclient.network
 
 import kotlinx.coroutines.delay
 import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Retries network failures and 5xx responses with linear backoff; rate limiting fails fast. */
 suspend fun <T> withRetries(
     retryCount: Int = 4,
-    sleep: suspend (Long) -> Unit = { delay(it) },
+    sleep: suspend (Duration) -> Unit = { delay(it) },
     attempt: suspend () -> T,
 ): T {
     require(retryCount > 0)
@@ -20,7 +22,7 @@ suspend fun <T> withRetries(
                 else -> true
             }
             if (!retryable || index == retryCount - 1) throw error
-            sleep(1000L * (index + 1))
+            sleep((index + 1).seconds)
         }
     }
     error("Unreachable")

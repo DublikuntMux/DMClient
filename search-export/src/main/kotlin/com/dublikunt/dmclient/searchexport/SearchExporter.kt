@@ -6,13 +6,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 
 class SearchExporter(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .dns(SecureDns.Cloudflare.resolver()).build(),
     private val maxPages: Int = 1000,
     private val retries: Int = 4,
-    private val pageDelayMs: Long = 0L,
+    private val pageDelay: Duration = Duration.ZERO,
     private val log: (String) -> Unit = ::println
 ) {
     companion object {
@@ -86,12 +89,12 @@ class SearchExporter(
             }
             currentPage++
             if (currentPage > maxPages) break
-            if (pageDelayMs > 0) delay(pageDelayMs)
+            if (pageDelay > Duration.ZERO) delay(pageDelay)
         } while (currentPage <= maxPageCount)
 
         val uniqueEntries = entries.distinct()
         SearchExportPolicy.requireComplete(singularType, uniqueEntries.size, reportedTotal)
-        return uniqueEntries
+        return uniqueEntries.sorted()
     }
 
     private suspend fun fetchData(url: String, referer: String): String {
@@ -113,7 +116,7 @@ class SearchExporter(
                 client.newCall(request).execute().use { response ->
                     when {
                         response.code == 429 -> throw RateLimitException(
-                            SearchExportPolicy.retryAfterSeconds(response.header("Retry-After"))
+                            SearchExportPolicy.retryAfter(response.header("Retry-After"))
                         )
 
                         response.code in 500..599 -> throw RetryableRequestException("HTTP ${response.code} for $url")
@@ -126,8 +129,8 @@ class SearchExporter(
                 if (rateLimitWaits > MAX_RATE_LIMIT_WAITS) {
                     throw IOException("Too many consecutive HTTP 429 responses for $url", e)
                 }
-                log("Rate limited fetching $url; retrying in ${e.waitSeconds}s (wait $rateLimitWaits/$MAX_RATE_LIMIT_WAITS)")
-                delay(e.waitSeconds * 1000)
+                log("Rate limited fetching $url; retrying in ${e.wait.toString(DurationUnit.SECONDS)} (wait $rateLimitWaits/$MAX_RATE_LIMIT_WAITS)")
+                delay(e.wait)
                 continue
             } catch (e: NonRetryableRequestException) {
                 throw e
@@ -136,8 +139,8 @@ class SearchExporter(
             } catch (e: RetryableRequestException) {
                 attempt++
                 if (attempt >= retries) throw e
-                val waitTime = 1000L * attempt
-                log("Retrying $url in ${waitTime}ms... (attempt ${attempt + 1}/$retries)")
+                val waitTime = attempt.seconds
+                log("Retrying $url in ${waitTime.toString(DurationUnit.SECONDS)}... (attempt ${attempt + 1}/$retries)")
                 delay(waitTime)
             } catch (e: Exception) {
                 attempt++
@@ -145,8 +148,8 @@ class SearchExporter(
                     "Request failed for $url after $retries attempts",
                     e
                 )
-                val waitTime = 1000L * attempt
-                log("Retrying $url in ${waitTime}ms... (attempt ${attempt + 1}/$retries)")
+                val waitTime = attempt.seconds
+                log("Retrying $url in ${waitTime.toString(DurationUnit.SECONDS)}... (attempt ${attempt + 1}/$retries)")
                 delay(waitTime)
             }
         }
@@ -155,5 +158,5 @@ class SearchExporter(
 
     private class RetryableRequestException(message: String) : IOException(message)
     private class NonRetryableRequestException(message: String) : IOException(message)
-    private class RateLimitException(val waitSeconds: Long) : IOException()
+    private class RateLimitException(val wait: Duration) : IOException()
 }

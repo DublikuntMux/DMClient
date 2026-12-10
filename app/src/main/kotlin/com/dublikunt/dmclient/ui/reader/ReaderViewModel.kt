@@ -23,6 +23,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
@@ -34,6 +35,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @Immutable
 data class ReaderUiState(
@@ -65,12 +68,12 @@ class ReaderViewModel @Inject constructor(
     val uiState: StateFlow<ReaderUiState> =
         combine(loaded, currentPage, settings.settings) { state, page, settings ->
             state.copy(page = page ?: state.page, settings = settings)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), loaded.value)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), loaded.value)
 
     init {
         retry()
         viewModelScope.launch {
-            currentPage.filterNotNull().debounce(500).collect { saveProgress() }
+            currentPage.filterNotNull().debounce(500.milliseconds).collect { saveProgress() }
         }
     }
 

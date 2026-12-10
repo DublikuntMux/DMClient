@@ -7,6 +7,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 class FetchRetryTest {
     @Test
@@ -16,7 +18,7 @@ class FetchRetryTest {
 
     @Test
     fun `IO and server errors retry with backoff`() = runTest {
-        val sleeps = mutableListOf<Long>()
+        val sleeps = mutableListOf<Duration>()
         var calls = 0
         val result = withRetries(sleep = { sleeps.add(it) }) {
             when (++calls) {
@@ -24,12 +26,12 @@ class FetchRetryTest {
             }
         }
         assertEquals(42, result)
-        assertEquals(listOf(1000L, 2000L), sleeps)
+        assertEquals(listOf(1.seconds, 2.seconds), sleeps)
     }
 
     @Test
     fun `rate limiting fails fast`() = runTest {
-        val limited = ApiException.RateLimited(retryAfterSeconds = 60)
+        val limited = ApiException.RateLimited(retryAfter = 60.seconds)
         var calls = 0
         try {
             withRetries(sleep = { fail("Unexpected sleep") }) { calls++; throw limited }
@@ -43,7 +45,7 @@ class FetchRetryTest {
 
     @Test
     fun `exhaustion rethrows the final failure without trailing sleep`() = runTest {
-        val sleeps = mutableListOf<Long>()
+        val sleeps = mutableListOf<Duration>()
         val failure = ApiException.Http(503)
         var calls = 0
         try {
@@ -53,7 +55,7 @@ class FetchRetryTest {
             assertSame(failure, error)
         }
         assertEquals(3, calls)
-        assertEquals(listOf(1000L, 2000L), sleeps)
+        assertEquals(listOf(1.seconds, 2.seconds), sleeps)
     }
 
     @Test

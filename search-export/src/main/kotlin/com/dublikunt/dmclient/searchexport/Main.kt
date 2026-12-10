@@ -9,6 +9,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlin.system.exitProcess
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private val PRETTY_JSON = Json { prettyPrint = true; encodeDefaults = true }
 private val MIN_JSON = Json { prettyPrint = false; encodeDefaults = true }
@@ -30,7 +32,7 @@ fun main(args: Array<String>) = runBlocking {
         client = OkHttpClient.Builder().dns(opts.secureDns.resolver()).build(),
         maxPages = opts.maxPages,
         retries = opts.retries,
-        pageDelayMs = opts.pageDelayMs
+        pageDelay = opts.pageDelay
     )
     val bundle = exporter.export(opts.types)
 
@@ -40,7 +42,7 @@ fun main(args: Array<String>) = runBlocking {
     outFile.parentFile?.mkdirs()
     val temporaryFile = File(outFile.parentFile, "${outFile.name}.tmp")
     try {
-        temporaryFile.writeText(json)
+        temporaryFile.writeText("$json\n")
         try {
             Files.move(temporaryFile.toPath(), outFile.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
         } catch (_: AtomicMoveNotSupportedException) {
@@ -62,7 +64,7 @@ internal data class Options(
     val out: String = "search-data.json",
     val maxPages: Int = 1000,
     val retries: Int = 4,
-    val pageDelayMs: Long = 0L,
+    val pageDelay: Duration = Duration.ZERO,
     val types: Set<String> = SearchExporter.TYPES.keys,
     val minify: Boolean = false,
     val help: Boolean = false,
@@ -73,7 +75,7 @@ internal fun parseArgs(args: Array<String>): Options {
     var out = "search-data.json"
     var maxPages = 1000
     var retries = 4
-    var pageDelayMs = 0L
+    var pageDelay = Duration.ZERO
     var types: Set<String> = SearchExporter.TYPES.keys
     var minify = false
     var help = false
@@ -99,9 +101,10 @@ internal fun parseArgs(args: Array<String>): Options {
             }
 
             "--page-delay-ms" -> {
-                pageDelayMs = args.getOrNull(++i)?.toLongOrNull()
+                val milliseconds = args.getOrNull(++i)?.toLongOrNull()
                     ?: throw IllegalArgumentException("--page-delay-ms needs an integer")
-                require(pageDelayMs >= 0) { "--page-delay-ms must be >= 0" }
+                require(milliseconds >= 0) { "--page-delay-ms must be >= 0" }
+                pageDelay = milliseconds.milliseconds
             }
 
             "--types" -> {
@@ -130,7 +133,7 @@ internal fun parseArgs(args: Array<String>): Options {
         }
         i++
     }
-    return Options(out, maxPages, retries, pageDelayMs, types, minify, help, secureDns)
+    return Options(out, maxPages, retries, pageDelay, types, minify, help, secureDns)
 }
 
 private fun printUsage() {

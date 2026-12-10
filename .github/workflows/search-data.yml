@@ -28,7 +28,7 @@ jobs:
       - name: Run search data export
         run: |
           chmod +x gradlew
-          ./gradlew :search-export:run --args="--out $GITHUB_WORKSPACE/search-data/search-data.json --minify" --no-daemon
+          ./gradlew :search-export:run --args="--out $GITHUB_WORKSPACE/search-data/search-data.json --pretty" --no-daemon
       - name: Commit updated search data
         run: |
           if [ -n "$(git status --porcelain search-data/)" ]; then

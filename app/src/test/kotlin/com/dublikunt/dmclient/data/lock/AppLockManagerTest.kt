@@ -27,6 +27,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class AppLockManagerTest {
     private class Store(initial: Preferences) : DataStore<Preferences> {
@@ -54,8 +55,8 @@ class AppLockManagerTest {
             val presence = async { manager.isPinSet.first() }
             assertFalse(presence.isCompleted)
             store.ready.complete(Unit)
-            withTimeout(10_000) { manager.state.first { it is LockState.Locked } }
-            assertTrue(withTimeout(10_000) { presence.await() })
+            withTimeout(10.seconds) { manager.state.first { it is LockState.Locked } }
+            assertTrue(withTimeout(10.seconds) { presence.await() })
             assertNull(store.values.value[legacy])
             assertNotNull(store.values.value[stringPreferencesKey("pin_hash")])
             assertNotNull(store.values.value[stringPreferencesKey("pin_salt")])
@@ -77,7 +78,7 @@ class AppLockManagerTest {
             val manager = AppLockManager(store, SettingsRepository(store, scope), scope)
             assertEquals(LockState.Loading, manager.state.value)
             store.ready.complete(Unit)
-            withTimeout(10_000) { manager.state.first { it == LockState.Unlocked } }
+            withTimeout(10.seconds) { manager.state.first { it == LockState.Unlocked } }
             assertFalse(manager.isPinSet.first())
         } finally {
             scope.cancel()
@@ -93,7 +94,7 @@ class AppLockManagerTest {
             val store = Store(mutablePreferencesOf(stringPreferencesKey("pin_code") to "1234"))
             val manager = AppLockManager(store, SettingsRepository(store, scope), scope)
             store.ready.complete(Unit)
-            withTimeout(10_000) { manager.state.first { it is LockState.Locked } }
+            withTimeout(10.seconds) { manager.state.first { it is LockState.Locked } }
             repeat(4) { assertFalse(manager.verify("4321")) }
             assertEquals(4, store.values.value[failures])
             scope.cancel()
@@ -105,7 +106,7 @@ class AppLockManagerTest {
                 restartedScope
             )
             restoredStore.ready.complete(Unit)
-            val state = withTimeout(10_000) { restored.state.first { it is LockState.Locked } }
+            val state = withTimeout(10.seconds) { restored.state.first { it is LockState.Locked } }
             assertEquals(4, (state as LockState.Locked).failedAttempts)
             assertTrue(restored.verify("1234"))
             assertNull(restoredStore.values.value[failures])

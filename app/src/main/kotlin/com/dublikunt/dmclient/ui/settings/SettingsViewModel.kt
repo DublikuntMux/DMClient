@@ -22,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 sealed interface SettingsEvent {
     data class Message(val text: String) : SettingsEvent
@@ -66,9 +68,9 @@ constructor(
     val pinSet =
         pinRefresh
             .flatMapLatest { lock.isPinSet }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
     val tagStatus =
-        searchData.status.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        searchData.status.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
     private val mutableUsage = MutableStateFlow<StorageUsage?>(null)
     val usage = mutableUsage.asStateFlow()
     private val mutablePinDialog = MutableStateFlow<PinDialogState?>(null)

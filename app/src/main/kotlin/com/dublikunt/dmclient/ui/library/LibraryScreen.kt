@@ -96,6 +96,7 @@ import com.dublikunt.dmclient.ui.components.LoadingState
 import com.dublikunt.dmclient.ui.components.StatusDot
 import com.dublikunt.dmclient.ui.components.userMessage
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -428,7 +429,7 @@ private fun HistoryRow(
     LaunchedEffect(entry.openedAt) {
         while (true) {
             now = System.currentTimeMillis()
-            delay(60_000)
+            delay(1.minutes)
         }
     }
     Surface(color = MaterialTheme.colorScheme.surface) {

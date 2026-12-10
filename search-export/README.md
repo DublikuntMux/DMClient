@@ -31,7 +31,7 @@ Options:
 | `--types <csv>`         | all                | Subset of `tags,artists,characters,parodies`   |
 | `--max-pages <n>`       | `1000`             | Page cap per type (mirrors the app)            |
 | `--retries <n>`         | `4`                | Retries per request on 429/5xx                 |
-| `--page-delay-ms <n>`   | `500`              | Delay between pages to avoid rate limiting     |
+| `--page-delay-ms <n>`   | `0`                | Delay in milliseconds between pages           |
 | `--secure-dns <name>`   | `cloudflare`       | DNS resolver: `cloudflare`, `google`, or `off` |
 | `--minify` / `--pretty` | `--pretty`         | JSON formatting                                |
 | `-h`, `--help`          |                    | Show help                                      |

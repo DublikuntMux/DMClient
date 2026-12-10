@@ -10,6 +10,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class NHentaiApi @Inject constructor(private val client: OkHttpClient) {
@@ -69,7 +71,7 @@ class NHentaiApi @Inject constructor(private val client: OkHttpClient) {
         when (val code = response.code) {
             404 -> throw ApiException.NotFound()
             429 -> throw ApiException.RateLimited(
-                response.header("Retry-After")?.toLongOrNull() ?: 60
+                response.header("Retry-After")?.toLongOrNull()?.seconds ?: 1.minutes
             )
 
             403, 503 -> throw if (isChallenge(body)) ApiException.Blocked() else ApiException.Http(

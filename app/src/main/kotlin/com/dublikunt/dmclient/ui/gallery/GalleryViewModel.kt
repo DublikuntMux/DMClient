@@ -24,11 +24,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @Immutable
 data class GalleryUiState(
@@ -65,7 +67,7 @@ class GalleryViewModel @Inject constructor(
     }
     val uiState: StateFlow<GalleryUiState> = combine(galleryState, exporting) { state, exporting ->
         state.copy(exporting = exporting)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GalleryUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), GalleryUiState())
 
     init {
         retry()

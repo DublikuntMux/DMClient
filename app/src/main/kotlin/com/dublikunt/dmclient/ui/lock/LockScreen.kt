@@ -104,6 +104,10 @@ import com.dublikunt.dmclient.data.lock.LockState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private val MaxKeySize = 80.dp
 private val MinKeySize = 56.dp
@@ -113,7 +117,7 @@ private val ScreenPadding = 24.dp
 private val MaxPortraitHeight = 760.dp
 private val DotSize = 14.dp
 private val DotSlot = 28.dp
-private const val MinKeyHighlightMillis = 150L
+private val MinKeyHighlight = 150.milliseconds
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val DotEntryShapes =
@@ -197,10 +201,10 @@ fun LockScreen(state: LockState.Locked) {
     LaunchedEffect(state.cooldownUntil) {
         val deadline = state.cooldownUntil
         do {
-            remainingSeconds =
-                if (deadline == null) 0
-                else ((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0) + 999) / 1_000
-            if (remainingSeconds > 0) delay(200)
+            val remaining = deadline?.let { (it - SystemClock.elapsedRealtime()).milliseconds }
+                ?.coerceAtLeast(Duration.ZERO) ?: Duration.ZERO
+            remainingSeconds = ceil(remaining / 1.seconds).toLong()
+            if (remainingSeconds > 0) delay(200.milliseconds)
         } while (remainingSeconds > 0)
     }
     LaunchedEffect(state.failedAttempts) {
@@ -518,7 +522,8 @@ private fun PinKey(
                 is PressInteraction.Release,
                 is PressInteraction.Cancel -> {
                     // Keep quick taps visible long enough for the morph to read.
-                    delay(MinKeyHighlightMillis - (SystemClock.uptimeMillis() - pressedAt))
+                    val elapsed = (SystemClock.uptimeMillis() - pressedAt).milliseconds
+                    delay(MinKeyHighlight - elapsed)
                     pressed = false
                 }
             }

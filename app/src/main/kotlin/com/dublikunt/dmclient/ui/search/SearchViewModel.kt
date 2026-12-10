@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 data class SearchFilter(val tag: Tag, val excluded: Boolean = false)
 
@@ -112,12 +115,12 @@ class SearchViewModel @Inject constructor(
     val settings = settingsRepository.settings
     val marks = library.marks
     val searchDataStatus = searchData.status
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
     private var languageSelected = false
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
     val suggestions = combine(
-        state.map { it.query }.distinctUntilChanged().debounce(150),
+        state.map { it.query }.distinctUntilChanged().debounce(150.milliseconds),
         searchDataStatus.map { it?.counts }.distinctUntilChanged()
     ) { query, _ -> query }
         .mapLatest { query ->
@@ -129,7 +132,7 @@ class SearchViewModel @Inject constructor(
                 emptyList()
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
     val results = state.map { it.request() }
         .distinctUntilChanged()
         .flatMapLatest { request ->
