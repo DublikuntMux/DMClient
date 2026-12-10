@@ -54,10 +54,19 @@ constructor(
         }
     }
 
-    fun setCacheSize(bytes: Long) =
-        action("Cache size saved. Applies after restart.") {
-            settingsRepository.setImageCacheSize(bytes)
+    fun setCacheSize(bytes: Long, onFailure: (savedSize: Long) -> Unit) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setImageCacheSize(bytes)
+                messages.send("Cache size saved. Applies after restart.")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                onFailure(settings.value.imageCacheSize)
+                messages.send(error.userMessage())
+            }
         }
+    }
 
     fun clearCache() = action("Image cache cleared") { storage.clearImageCache() }
 
