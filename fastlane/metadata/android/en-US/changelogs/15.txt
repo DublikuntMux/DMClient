@@ -1,0 +1,2 @@
+- Automatic update checks from GitHub are now off by default. You can turn them on in Settings.
+- Prepared the app for F-Droid.

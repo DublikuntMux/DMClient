@@ -106,7 +106,7 @@ class SettingsRepository @Inject constructor(
         recordHistory = prefs[recordHistory] ?: true,
         secureScreen = prefs[secureScreen] ?: false,
         lockTimeout = enum(prefs[lockTimeout], LockTimeout.OneMinute),
-        checkUpdates = prefs[checkUpdates] ?: true,
+        checkUpdates = prefs[checkUpdates] ?: false,
         secureDns = enum(prefs[secureDns], SecureDns.Cloudflare),
         imageCacheSize = prefs[cacheSize]?.toLongOrNull()?.let { size ->
             IMAGE_CACHE_SIZE_OPTIONS.minBy { kotlin.math.abs(it - size) }

@@ -29,8 +29,8 @@ android {
         applicationId = "com.dublikunt.dmclient"
         minSdk = 28
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.1.0"
+        versionCode = 15
+        versionName = "2.1.1"
     }
 
     buildTypes {
@@ -63,6 +63,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     room {
