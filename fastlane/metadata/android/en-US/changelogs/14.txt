@@ -1,0 +1,3 @@
+- Redesigned the app lock keypad and updated biometric authentication.
+- Fixed navigation when switching tabs or searching from a gallery tag.
+- Replaced the image cache size picker with a slider and clearer size labels.

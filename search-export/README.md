@@ -13,6 +13,8 @@ use the same bootstrap IPs as the app, so resolving the DNS provider does not de
 
 ## Build
 
+Use JDK 21 to build and run the exporter.
+
 ```bash
 ./gradlew :search-export:build
 ```

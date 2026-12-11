@@ -18,7 +18,7 @@ DMClient is an Android client for nhentai.net with extra features for browsing, 
 
 ## Building
 
-Requirements: JDK 21 or newer toolchain and Android SDK 37.
+Use JDK 21 to build both the Android app and the search exporter. The Android build also uses SDK 37.2 and Build Tools 37.0.0.
 
 ```sh
 ./gradlew assembleDebug

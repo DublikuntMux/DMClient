@@ -1,0 +1,5 @@
+DMClient is an Android client for nhentai.net, a service that hosts adult manga. Browse galleries by language or search with tag suggestions, include and exclude filters, and sorting.
+
+Save favorites, assign custom reading statuses, and resume galleries from your reading history. Download galleries for offline reading or export them as ZIP files. The reader supports left-to-right and right-to-left paging, vertical scrolling, and zoom.
+
+Protect access to the app with a PIN or biometrics. Back up and restore your library and settings, configure DNS over HTTPS, and choose a light or dark theme with an optional pure black background in dark mode. Navigation adapts to phones and tablets.
