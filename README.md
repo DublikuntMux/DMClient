@@ -16,6 +16,22 @@ DMClient is an Android client for nhentai.net with extra features for browsing, 
 - Backup export and import.
 - Material 3 Expressive design with dynamic color, pure black theme, and adaptive tablet navigation.
 
+## Screenshots
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="180" alt="Browse gallery grid">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="180" alt="Search results with a language filter">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="180" alt="Gallery details and page thumbnails">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="180" alt="Reader with page controls">
+</p>
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="180" alt="Library reading history with resume buttons">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="180" alt="Downloaded galleries">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="180" alt="App settings">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="180" alt="Reading status editor">
+</p>
+
 ## Building
 
 Use JDK 21 to build both the Android app and the search exporter. The Android build also uses SDK 37.2 and Build Tools 37.0.0.
@@ -23,12 +39,6 @@ Use JDK 21 to build both the Android app and the search exporter. The Android bu
 ```sh
 ./gradlew assembleDebug
 ```
-
-## Architecture
-
-The app is organized into `network/`, `data/{db,repository,settings,lock,work,download,search}`, and `ui/{components,navigation,feature screens}`. It uses Hilt for dependency injection, Room v9 for persistence, Paging 3 for gallery lists, WorkManager for background jobs, and Coil 3 with the app's shared OkHttp client for images.
-
-The `search-export` CLI fetches nhentai tag, artist, character, and parody suggestions into a JSON bundle that the app can import. The app downloads `search-data/search-data.json` from this repository, and a weekly GitHub Actions workflow regenerates it. You can regenerate the file manually with `./gradlew :search-export:run --args="--out search-data/search-data.json --pretty"`. A full run takes about 35 minutes due to API rate limits.
 
 ## Contributing
 
