@@ -30,7 +30,7 @@ data class AppSettings(
     val recordHistory: Boolean = true,
     val secureScreen: Boolean = false,
     val lockTimeout: LockTimeout = LockTimeout.OneMinute,
-    val checkUpdates: Boolean = true,
+    val checkUpdates: Boolean = false,
     val secureDns: SecureDns = SecureDns.Cloudflare,
     val imageCacheSize: Long = 1024L * 1024 * 1024,
     val searchDataUpdatedAt: Long? = null,

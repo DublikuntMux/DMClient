@@ -363,6 +363,7 @@ fun SettingsScreen(onOpenStorage: () -> Unit, onOpenStatuses: () -> Unit) {
                         "Check for updates automatically",
                         settings.checkUpdates,
                         { value -> viewModel.changeSetting { setCheckUpdates(value) } },
+                        summary = "Downloads new versions from GitHub releases, outside of F-Droid or other app stores",
                         icon = Icons.Rounded.SystemUpdate,
                     )
                     SettingsItem(
