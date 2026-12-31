@@ -79,6 +79,17 @@ android {
     }
 }
 
+val kotlinVersion = libs.versions.kotlin.asProvider().get()
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(kotlinVersion)
+            because("Hilt 2.61 bundles kotlin-metadata-jvm 2.3.21, which cannot read Kotlin 2.5 metadata")
+        }
+    }
+}
+
 dependencies {
     implementation(libs.kotlin.serialization)
 
@@ -95,6 +106,11 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.icons)
     implementation(libs.androidx.navigation)
+    constraints {
+        implementation(libs.androidx.navigationevent) {
+            because("Ignore late predictive-back progress callbacks after NavigationEventInput detachment")
+        }
+    }
 
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.paging.runtime)
